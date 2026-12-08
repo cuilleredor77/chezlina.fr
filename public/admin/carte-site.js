@@ -10,6 +10,9 @@
   let sha = null;        // version GitHub de départ
   let tab = 'formules';
   let busy = false;
+  const pending = {};    // photos choisies mais pas encore publiées : chemin → { content (base64), url (aperçu) }
+  const previews = {};   // aperçus gardés après publication (le site met ~1 min à servir la nouvelle photo)
+  const WITH_PHOTO = ['plat', 'cocktail'];
 
   // Rubriques affichées en onglets. kind : champs proposés pour chaque élément.
   const GROUPS = [
@@ -89,8 +92,53 @@
       '<div class="row"><button class="btn small" title="Monter" data-act="up" data-p="' + p + '" ' + (ii === 0 ? 'disabled' : '') + '>↑</button>' +
       '<button class="btn small" title="Descendre" data-act="down" data-p="' + p + '" ' + (ii === count - 1 ? 'disabled' : '') + '>↓</button>' +
       '<button class="btn small danger" data-act="del" data-p="' + p + '">Supprimer</button></div>' +
-      (it.image ? '<span class="photo">Avec photo</span>' : '') + '</div>';
+      (WITH_PHOTO.includes(g.kind) ? photoHTML(p, it) : '') + '</div>';
     return '<div class="item' + (it.hidden ? ' off' : '') + '"><div>' + f + '</div>' + side + '</div>';
+  }
+
+  function photoHTML(p, it) {
+    const src = it.image ? (pending[it.image] || previews[it.image] || {}).url || it.image : '';
+    return '<div class="photo">' + (src ? '<img src="' + esc(src) + '" alt="">' : '<span class="nophoto">Sans photo</span>') +
+      '<label class="btn small">' + (src ? 'Changer la photo' : 'Ajouter une photo') + '<input type="file" accept="image/*" hidden data-photo="' + p + '"></label>' +
+      (src ? '<button class="btn small danger" data-act="nophoto" data-p="' + p + '">Retirer la photo</button>' : '') + '</div>';
+  }
+
+  // Réduit la photo dans le navigateur : 1400 px de côté au plus, WebP (ou JPEG si le navigateur ne sait pas faire de WebP).
+  async function shrink(file) {
+    let img;
+    try { img = await createImageBitmap(file); } catch {
+      img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = URL.createObjectURL(file); });
+    }
+    const scale = Math.min(1, 1400 / Math.max(img.width, img.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.width * scale); canvas.height = Math.round(img.height * scale);
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    const toBlob = (type) => new Promise((ok) => canvas.toBlob(ok, type, 0.82));
+    let blob = await toBlob('image/webp');
+    let ext = 'webp';
+    if (!blob || blob.type !== 'image/webp') { blob = await toBlob('image/jpeg'); ext = 'jpg'; }
+    const dataUrl = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(blob); });
+    return { ext, content: String(dataUrl).split(',')[1], url: URL.createObjectURL(blob), kb: Math.round(blob.size / 1024) };
+  }
+  function slug(name) {
+    const s = String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50);
+    return s || 'plat';
+  }
+  async function choosePhoto(input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const { item } = itemAt(input.dataset.photo);
+    try {
+      const out = await shrink(file);
+      const stamp = new Date().toISOString().replace(/\D/g, '').slice(0, 14);
+      const path = '/images/carte/' + slug(item.name) + '-' + stamp + '.' + out.ext;
+      pending[path] = { content: out.content, url: out.url };
+      item.image = path;
+      message('', '');
+      render();
+    } catch {
+      message('err', 'Cette photo ne peut pas être lue. Essayez une photo au format JPEG ou PNG (sur iPhone : partager la photo puis « Enregistrer dans Fichiers » en JPEG).');
+    }
   }
 
   function render() {
@@ -142,6 +190,7 @@
   });
   document.addEventListener('change', (e) => {
     const el = e.target;
+    if (el.dataset && el.dataset.photo) { choosePhoto(el); return; }
     if (el.dataset && el.dataset.price) { const v = checkPriceInput(el); if (v) el.value = showPrice(v); }
     if (el.dataset && el.dataset.path && !el.dataset.price && el.dataset.path.endsWith('.name')) {
       el.value = el.value.trim(); setPath(el.dataset.path, el.value); refreshBar();
@@ -178,6 +227,8 @@
       section.items.splice(index - 1, 0, section.items.splice(index, 1)[0]);
     } else if (act === 'down' && index < section.items.length - 1) {
       section.items.splice(index + 1, 0, section.items.splice(index, 1)[0]);
+    } else if (act === 'nophoto') {
+      delete item.image;
     } else if (act === 'optadd') {
       item[b.dataset.k].push({ label: '', price: '' });
     } else if (act === 'optdel') {
@@ -210,8 +261,12 @@
     if (!confirm('Publier ces modifications sur chezlina.fr ?\n\nLe site sera à jour dans environ 1 minute.')) return;
     busy = true; refreshBar(); $('publish').textContent = 'Publication…';
     try {
-      const r = await api('', { method: 'PUT', body: JSON.stringify({ carte: C, sha, message: $('note').value }) });
+      const used = new Set();
+      [C.formules.items, ...GROUPS.slice(1).flatMap((g) => g.list().map((s) => s.items))].forEach((items) => items.forEach((it) => it.image && used.add(it.image)));
+      const photos = Object.keys(pending).filter((path) => used.has(path)).map((path) => ({ path: 'public' + path, content: pending[path].content }));
+      const r = await api('', { method: 'PUT', body: JSON.stringify({ carte: C, sha, message: $('note').value, photos }) });
       sha = r.sha; saved = JSON.stringify(C); $('note').value = '';
+      for (const path of Object.keys(pending)) { previews[path] = pending[path]; delete pending[path]; }
       message('ok', '<b>Carte publiée.</b> Le site sera à jour dans environ 1 minute : <a href="https://chezlina.fr/la-carte" target="_blank" rel="noopener">voir la carte en ligne</a>.');
       loadHistory();
     } catch (err) {

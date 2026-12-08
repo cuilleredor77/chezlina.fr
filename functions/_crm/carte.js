@@ -10,6 +10,20 @@ const PATH = 'src/data/menu.json'
 const SECTION_KEYS = ['menuSections', 'drinksSections', 'cocktailSections', 'wineSections']
 const PRICE = /^\d{1,4}(,\d{1,2})? €$/
 const MAX_TEXT = 400
+// Photos envoyées depuis l'admin : déjà réduites dans le navigateur (≈ 200 Ko chacune).
+const PHOTO_PATH = /^public\/images\/carte\/[a-z0-9-]{1,80}\.(webp|jpg)$/
+const MAX_PHOTO_B64 = 2_000_000
+const MAX_PHOTOS = 8
+const MAX_BODY = 12_000_000
+
+// Toutes les photos citées dans la carte (pour n'envoyer que celles réellement utilisées).
+function usedImages(carte) {
+  const set = new Set()
+  const add = (items) => items.forEach((it) => it.image && set.add(it.image))
+  add(carte.formules.items)
+  for (const key of SECTION_KEYS) carte[key].forEach((s) => add(s.items))
+  return set
+}
 
 const repo = (env) => env.GITHUB_REPO || 'cuilleredor77/chezlina.fr'
 const branch = (env) => env.GITHUB_BRANCH || 'main'
@@ -38,12 +52,6 @@ async function gh(env, path, init = {}) {
 }
 
 const b64decode = (b64) => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\n/g, '')), (c) => c.charCodeAt(0)))
-function b64encode(text) {
-  const bytes = new TextEncoder().encode(text)
-  let bin = ''
-  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
-  return btoa(bin)
-}
 
 // Contrôle la carte reçue avant de l'enregistrer : structure attendue, prix au format « 12 € » ou « 10,50 € ».
 function check(carte) {
@@ -87,25 +95,49 @@ export async function carteRoute(request, env, parts) {
     return json({ carte: JSON.parse(b64decode(file.content)), sha: file.sha })
   }
 
-  // PUT /api/crm/carte { carte, sha, message } : publie
+  // PUT /api/crm/carte { carte, sha, message, photos: [{ path, content (base64) }] } : publie
+  // La carte et ses nouvelles photos partent dans un seul commit (API Git de GitHub).
   if (method === 'PUT' && !sub) {
     const text = await request.text()
-    if (text.length > 300_000) throw fail('Données trop volumineuses.', 413)
+    if (text.length > MAX_BODY) throw fail('Photos trop lourdes : publiez-en moins à la fois.', 413)
     let payload
     try { payload = JSON.parse(text) } catch { throw fail('JSON invalide.') }
     const carte = check(payload.carte)
     if (typeof payload.sha !== 'string') throw fail('Version de départ manquante : rechargez la page.')
     const note = typeof payload.message === 'string' ? payload.message.replace(/\s+/g, ' ').trim().slice(0, 120) : ''
-    const res = await gh(env, '/contents/' + PATH, {
-      method: 'PUT',
+    const used = usedImages(carte)
+    const photos = (Array.isArray(payload.photos) ? payload.photos : []).filter((p) => p && used.has('/' + String(p.path).replace(/^public\//, '')))
+    if (photos.length > MAX_PHOTOS) throw fail('Trop de photos d’un coup : ' + MAX_PHOTOS + ' au maximum par publication.')
+    for (const p of photos) {
+      if (!PHOTO_PATH.test(p.path)) throw fail('Nom de photo invalide.')
+      if (typeof p.content !== 'string' || !/^[A-Za-z0-9+/=]+$/.test(p.content) || p.content.length > MAX_PHOTO_B64) throw fail('Photo invalide ou trop lourde.')
+    }
+
+    const ref = await gh(env, '/git/ref/heads/' + branch(env))
+    const head = ref.object.sha
+    const current = await gh(env, '/contents/' + PATH + '?ref=' + head)
+    if (current.sha !== payload.sha) throw fail('La carte a été modifiée entre-temps (autre appareil). Rechargez la page avant de publier.', 409)
+    const headCommit = await gh(env, '/git/commits/' + head)
+
+    const entries = []
+    for (const p of photos) {
+      const blob = await gh(env, '/git/blobs', { method: 'POST', body: JSON.stringify({ content: p.content, encoding: 'base64' }) })
+      entries.push({ path: p.path, mode: '100644', type: 'blob', sha: blob.sha })
+    }
+    entries.push({ path: PATH, mode: '100644', type: 'blob', content: JSON.stringify(carte, null, 2) + '\n' })
+    const tree = await gh(env, '/git/trees', { method: 'POST', body: JSON.stringify({ base_tree: headCommit.tree.sha, tree: entries }) })
+    const commit = await gh(env, '/git/commits', {
+      method: 'POST',
       body: JSON.stringify({
-        message: 'Carte du site modifiée depuis l’admin' + (note ? ' : ' + note : ''),
-        content: b64encode(JSON.stringify(carte, null, 2) + '\n'),
-        sha: payload.sha,
-        branch: branch(env),
+        message: 'Carte du site modifiée depuis l’admin' + (note ? ' : ' + note : '') + (photos.length ? ' (' + photos.length + ' photo' + (photos.length > 1 ? 's' : '') + ')' : ''),
+        tree: tree.sha,
+        parents: [head],
       }),
     })
-    return json({ ok: true, sha: res.content.sha, commit: res.commit.sha })
+    // Sans « force » : refusé (409/422) si quelqu'un a publié entre-temps.
+    await gh(env, '/git/refs/heads/' + branch(env), { method: 'PATCH', body: JSON.stringify({ sha: commit.sha, force: false }) })
+    const after = await gh(env, '/contents/' + PATH + '?ref=' + commit.sha)
+    return json({ ok: true, sha: after.sha, commit: commit.sha, photos: photos.length })
   }
 
   // GET /api/crm/carte/historique : 15 dernières publications
