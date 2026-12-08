@@ -87,21 +87,24 @@
         '<button class="btn small danger" data-act="optdel" data-p="' + p + '" data-k="' + key + '" data-i="' + oi + '" ' + (it[key].length < 2 ? 'disabled' : '') + '>Retirer</button></div>').join('') +
         '<div><button class="btn small" data-act="optadd" data-p="' + p + '" data-k="' + key + '">+ Ajouter un prix</button></div></div>';
     }
+    const name = it.name || 'cet élément';
     const side = '<div class="side">' +
-      '<label class="toggle"><input type="checkbox" data-act="toggle" data-p="' + p + '"' + (it.hidden ? '' : ' checked') + '> Sur la carte</label>' +
-      (g.kind === 'plat' ? '<label class="toggle" title="Proposé dans la commande à emporter en ligne"><input type="checkbox" data-act="takeaway" data-p="' + p + '"' + (it.takeaway === false || it.hidden ? '' : ' checked') + (it.hidden ? ' disabled' : '') + '> À emporter</label>' : '') +
-      '<div class="row"><button class="btn small" title="Monter" data-act="up" data-p="' + p + '" ' + (ii === 0 ? 'disabled' : '') + '>↑</button>' +
-      '<button class="btn small" title="Descendre" data-act="down" data-p="' + p + '" ' + (ii === count - 1 ? 'disabled' : '') + '>↓</button>' +
-      '<button class="btn small danger" data-act="del" data-p="' + p + '">Supprimer</button></div>' +
+      '<label class="sw">Sur la carte<input type="checkbox" data-act="toggle" data-p="' + p + '"' + (it.hidden ? '' : ' checked') + '></label>' +
+      (g.kind === 'plat' ? '<label class="sw" title="Proposé dans la commande à emporter en ligne">À emporter<input type="checkbox" data-act="takeaway" data-p="' + p + '"' + (it.takeaway === false || it.hidden ? '' : ' checked') + (it.hidden ? ' disabled' : '') + '></label>' : '') +
       (WITH_PHOTO.includes(g.kind) ? photoHTML(p, it) : '') + '</div>';
-    return '<div class="item' + (it.hidden ? ' off' : '') + '"><div>' + f + '</div>' + side + '</div>';
+    const actions = '<div class="actions">' +
+      '<button class="btn move" title="Monter « ' + esc(name) + ' »" aria-label="Monter" data-act="up" data-p="' + p + '" ' + (ii === 0 ? 'disabled' : '') + '>↑</button>' +
+      '<button class="btn move" title="Descendre « ' + esc(name) + ' »" aria-label="Descendre" data-act="down" data-p="' + p + '" ' + (ii === count - 1 ? 'disabled' : '') + '>↓</button>' +
+      '<span class="badge">Masqué sur le site</span><span class="grow"></span>' +
+      '<button class="btn small danger" data-act="del" data-p="' + p + '">Supprimer</button></div>';
+    return '<div class="item' + (it.hidden ? ' off' : '') + '"><div>' + f + '</div>' + side + actions + '</div>';
   }
 
   function photoHTML(p, it) {
     const src = it.image ? (pending[it.image] || previews[it.image] || {}).url || it.image : '';
     return '<div class="photo">' + (src ? '<img src="' + esc(src) + '" alt="">' : '<span class="nophoto">Sans photo</span>') +
-      '<label class="btn small">' + (src ? 'Changer la photo' : 'Ajouter une photo') + '<input type="file" accept="image/*" hidden data-photo="' + p + '"></label>' +
-      (src ? '<button class="btn small danger" data-act="nophoto" data-p="' + p + '">Retirer la photo</button>' : '') + '</div>';
+      '<div class="row"><label class="btn small">' + (src ? 'Changer la photo' : 'Ajouter une photo') + '<input type="file" accept="image/*" hidden data-photo="' + p + '"></label>' +
+      (src ? '<button class="btn small danger" data-act="nophoto" data-p="' + p + '">Retirer la photo</button>' : '') + '</div></div>';
   }
 
   // Réduit la photo dans le navigateur : 1400 px de côté au plus, WebP (ou JPEG si le navigateur ne sait pas faire de WebP).
@@ -142,16 +145,26 @@
     }
   }
 
+  const ADD_LABEL = { vin: 'un vin', boisson: 'une boisson', cocktail: 'un cocktail', formule: 'une formule', plat: 'un plat' };
+  const countOf = (g) => g.list().reduce((n, s) => n + s.items.length, 0);
   function render() {
-    $('tabs').innerHTML = GROUPS.map((g) => '<button class="tab' + (g.id === tab ? ' on' : '') + '" data-tab="' + g.id + '">' + g.label + '</button>').join('');
+    $('tabs').innerHTML = GROUPS.map((g) => '<button class="tab' + (g.id === tab ? ' on' : '') + '" data-tab="' + g.id + '">' + g.label + ' <span class="n">' + countOf(g) + '</span></button>').join('');
     const g = GROUPS.find((x) => x.id === tab);
-    $('editor').innerHTML = g.list().map((s, si) =>
-      '<div class="section"><h2>' + esc(s.title) + '</h2>' +
+    const sections = g.list();
+    $('jump').innerHTML = sections.length > 1 ? sections.map((s, si) => '<a href="#sec-' + si + '" data-jump="' + si + '">' + esc(s.title) + '</a>').join('') : '';
+    $('jump').hidden = sections.length < 2;
+    $('editor').innerHTML = sections.map((s, si) =>
+      '<div class="section" id="sec-' + si + '"><h2>' + esc(s.title) + ' <span class="n">' + s.items.length + '</span></h2>' +
       s.items.map((it, ii) => itemHTML(g, si, ii, it, s.items.length)).join('') +
-      '<div style="border-top:1px solid var(--line);padding-top:12px"><button class="btn" data-act="add" data-g="' + g.id + '" data-s="' + si + '">+ Ajouter ' + (g.kind === 'vin' ? 'un vin' : g.kind === 'boisson' ? 'une boisson' : g.kind === 'cocktail' ? 'un cocktail' : g.kind === 'formule' ? 'une formule' : 'un plat') + ' dans « ' + esc(s.title) + ' »</button></div></div>').join('');
+      '<button class="btn addbtn" data-act="add" data-g="' + g.id + '" data-s="' + si + '">+ Ajouter ' + ADD_LABEL[g.kind] + ' dans « ' + esc(s.title) + ' »</button></div>').join('');
     document.querySelectorAll('[data-price]').forEach(checkPriceInput);
     refreshBar();
   }
+  // Hauteur de l'en-tête (elle change sur téléphone) : la barre des rubriques se colle juste dessous.
+  function setTop() { const top = document.querySelector('.top'); document.documentElement.style.setProperty('--top', (getComputedStyle(top).position === 'sticky' ? top.offsetHeight : 0) + 'px'); }
+  window.addEventListener('resize', setTop); setTop();
+  // « Comment faire » ouvert à la première visite seulement.
+  try { if (!localStorage.getItem('carteAide')) { $('help').open = true; localStorage.setItem('carteAide', '1'); } } catch { /* navigation privée */ }
 
   // ---------- Accès aux données par chemin « groupe.rubrique.élément[.clé[.n.clé]] » ----------
   function itemAt(p) {
@@ -198,9 +211,17 @@
     }
   });
   document.addEventListener('click', async (e) => {
+    const j = e.target.closest('[data-jump]');
+    if (j) { e.preventDefault(); $('sec-' + j.dataset.jump).scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     const b = e.target.closest('[data-tab],[data-act],#publish,[data-restore]');
     if (!b) return;
-    if (b.dataset.tab) { tab = b.dataset.tab; render(); return; }
+    if (b.dataset.tab) {
+      tab = b.dataset.tab; render();
+      // Si on était descendu dans la liste, on remonte au début de la nouvelle rubrique.
+      const target = $('editor').getBoundingClientRect().top + window.scrollY - document.querySelector('.navbar').offsetHeight - parseInt(getComputedStyle(document.documentElement).getPropertyValue('--top') || 0) - 8;
+      if (window.scrollY > target) window.scrollTo({ top: target });
+      return;
+    }
     if (b.id === 'publish') { publish(); return; }
     if (b.dataset.restore) { restore(b.dataset.restore, b.dataset.label); return; }
     const act = b.dataset.act;
