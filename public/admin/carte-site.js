@@ -300,7 +300,57 @@
     } catch (err) { message('err', esc(err.message)); }
   }
 
+  // ---------- Connexion : admin complet ou lien « carte seule » ----------
+  async function call(method, path) {
+    const res = await fetch('/api/crm' + path, { method, credentials: 'same-origin', headers: { 'content-type': 'application/json' } });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Erreur ' + res.status);
+    return data;
+  }
+  function showLink(link) {
+    const date = link.created_at ? new Date(link.created_at).toLocaleDateString('fr-FR', { dateStyle: 'long' }) : '';
+    $('linkBody').innerHTML = link.url
+      ? '<p style="margin:0 0 8px">Lien actif depuis le ' + esc(date) + ' :</p>' +
+        '<input id="linkUrl" readonly value="' + esc(link.url) + '" style="width:100%;margin-bottom:8px">' +
+        '<button class="btn primary small" data-link="copy">Copier le lien</button> ' +
+        '<button class="btn small" data-link="new">Créer un nouveau lien</button> ' +
+        '<button class="btn small" data-link="off">Désactiver le lien</button>'
+      : '<p style="margin:0 0 8px">Aucun lien actif.</p><button class="btn primary small" data-link="new">Créer le lien</button>';
+    $('linkBox').hidden = false;
+  }
+  $('linkBody').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-link]');
+    if (!b) return;
+    const what = b.dataset.link;
+    if (what === 'copy') {
+      $('linkUrl').select();
+      try { await navigator.clipboard.writeText($('linkUrl').value); b.textContent = 'Lien copié'; } catch { document.execCommand('copy'); b.textContent = 'Lien copié'; }
+      return;
+    }
+    if (what === 'new' && $('linkUrl') && !confirm('L’ancien lien ne fonctionnera plus. Créer un nouveau lien ?')) return;
+    if (what === 'off' && !confirm('Désactiver le lien ? Les personnes qui l’utilisent n’auront plus accès à la carte.')) return;
+    try { showLink(await call(what === 'off' ? 'DELETE' : 'POST', '/lien-carte')); } catch (err) { message('err', esc(err.message)); }
+  });
+  $('logout').addEventListener('click', async (e) => {
+    e.preventDefault();
+    try { await call('POST', '/deconnexion'); } catch { /* déjà déconnecté */ }
+    location.href = '/admin/connexion';
+  });
+  async function setupRole() {
+    let role = 'admin';
+    try { role = (await call('GET', '/session')).role; } catch { /* par défaut : admin */ }
+    if (role === 'carte') {
+      document.querySelectorAll('[data-admin]').forEach((a) => a.remove());
+      $('brand').href = 'carte-site';
+      $('brandSub').textContent = 'Carte du site';
+      $('logout').remove();
+      return;
+    }
+    try { showLink(await call('GET', '/lien-carte')); } catch { /* facultatif */ }
+  }
+
   // ---------- Démarrage ----------
+  setupRole();
   (async function start() {
     try {
       const r = await api('');

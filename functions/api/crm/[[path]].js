@@ -5,7 +5,9 @@
 //   PUT    /api/crm/reglages        { settings, seq } ; les numéros de devis gardent le plus grand
 //   POST   /api/crm/deconnexion     ferme la connexion
 //   GET/PUT /api/crm/carte          carte du site (voir functions/_crm/carte.js)
-import { db, ensureSchema, json, logout } from '../../_crm/lib.js'
+//   GET    /api/crm/session         { role: 'admin' | 'carte' }
+//   GET/POST/DELETE /api/crm/lien-carte  lien d'accès « carte seule » (admin) : voir, recréer, désactiver
+import { db, ensureSchema, json, logout, getCarteLink, setCarteLink } from '../../_crm/lib.js'
 import { carteRoute } from '../../_crm/carte.js'
 
 const MAX_BYTES = 500_000
@@ -23,10 +25,20 @@ async function body(request) {
   try { return JSON.parse(text) } catch { throw Object.assign(new Error('JSON invalide.'), { status: 400 }) }
 }
 
-export async function onRequest({ request, env, params }) {
+export async function onRequest({ request, env, params, data }) {
   try {
     const parts = [].concat(params.path || [])
     if (parts[0] === 'carte') return await carteRoute(request, env, parts)
+    if (parts[0] === 'session' && parts.length === 1 && request.method === 'GET') return json({ role: data.role || 'admin' })
+    if (parts[0] === 'lien-carte' && parts.length === 1) {
+      if (data.role !== 'admin') return json({ error: 'Réservé à l’admin.' }, 403)
+      const origin = new URL(request.url).origin
+      const show = (link) => json({ url: link ? origin + '/admin/acces/' + link.token : null, created_at: link?.created_at || null })
+      if (request.method === 'GET') return show(await getCarteLink(env))
+      if (request.method === 'POST') return show(await setCarteLink(env, true))
+      if (request.method === 'DELETE') return show(await setCarteLink(env, false))
+      return json({ error: 'Méthode refusée.' }, 405)
+    }
     await ensureSchema(env)
     const [resource, id] = parts
     const method = request.method

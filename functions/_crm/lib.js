@@ -32,7 +32,10 @@ export function ensureSchema(env) {
       db(env).prepare('CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL)'),
       db(env).prepare('CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, created_at TEXT NOT NULL, expires_at TEXT NOT NULL, revoked_at TEXT, ip TEXT, agent TEXT)'),
       db(env).prepare('CREATE TABLE IF NOT EXISTS login_tries (ip TEXT NOT NULL, at TEXT NOT NULL)'),
-    ]).catch((e) => { ready = null; throw e })
+    ])
+      // Rôle de la connexion : NULL = admin (tout le CRM), 'carte' = éditeur de la carte seulement.
+      .then(() => db(env).prepare('SELECT role FROM sessions LIMIT 0').run().catch(() => db(env).prepare('ALTER TABLE sessions ADD COLUMN role TEXT').run()))
+      .catch((e) => { ready = null; throw e })
   }
   return ready
 }
@@ -67,20 +70,70 @@ export async function login(env, request, password) {
     return { error: 'Mot de passe incorrect.' }
   }
   await db(env).prepare('DELETE FROM login_tries WHERE ip = ?').bind(ip).run()
+  return { cookie: await openSession(env, request, null, SESSION_DAYS) }
+}
+
+async function openSession(env, request, role, days) {
   const token = randomToken()
   const now = new Date()
   await db(env).prepare('DELETE FROM sessions WHERE expires_at < ?').bind(now.toISOString()).run()
-  await db(env).prepare('INSERT INTO sessions (id, created_at, expires_at, ip, agent) VALUES (?, ?, ?, ?, ?)')
-    .bind(await sha256(token), now.toISOString(), new Date(now.getTime() + SESSION_DAYS * 86_400_000).toISOString(), ip, (request.headers.get('user-agent') || '').slice(0, 200)).run()
-  return { cookie: `${COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${SESSION_DAYS * 86400}` }
+  await db(env).prepare('INSERT INTO sessions (id, created_at, expires_at, ip, agent, role) VALUES (?, ?, ?, ?, ?, ?)')
+    .bind(await sha256(token), now.toISOString(), new Date(now.getTime() + days * 86_400_000).toISOString(), ipOf(request), (request.headers.get('user-agent') || '').slice(0, 200), role).run()
+  return `${COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${days * 86400}`
 }
 
-export async function isLoggedIn(env, request) {
+/** Connexion en cours : { role: 'admin' | 'carte' }, ou null. */
+export async function getSession(env, request) {
   const token = cookieOf(request, COOKIE)
-  if (!/^[a-f0-9]{64}$/.test(token)) return false
+  if (!/^[a-f0-9]{64}$/.test(token)) return null
   await ensureSchema(env)
-  const row = await db(env).prepare('SELECT expires_at, revoked_at FROM sessions WHERE id = ?').bind(await sha256(token)).first()
-  return !!row && !row.revoked_at && row.expires_at > new Date().toISOString()
+  const row = await db(env).prepare('SELECT expires_at, revoked_at, role FROM sessions WHERE id = ?').bind(await sha256(token)).first()
+  if (!row || row.revoked_at || row.expires_at <= new Date().toISOString()) return null
+  return { role: row.role === 'carte' ? 'carte' : 'admin' }
+}
+
+export const isLoggedIn = async (env, request) => !!(await getSession(env, request))
+
+// ---------- Lien d'accès « carte seule » ----------
+// Un seul lien actif, créé depuis l'admin. Il ouvre une connexion limitée à l'éditeur de la carte.
+// Le recréer ou le désactiver ferme toutes les connexions ouvertes avec l'ancien lien.
+const CARTE_LINK_KEY = 'carte_link'
+const CARTE_DAYS = 60
+
+export async function getCarteLink(env) {
+  await ensureSchema(env)
+  const row = await db(env).prepare('SELECT value FROM kv WHERE key = ?').bind(CARTE_LINK_KEY).first()
+  try { return row ? JSON.parse(row.value) : null } catch { return null }
+}
+
+export async function setCarteLink(env, enabled) {
+  await ensureSchema(env)
+  const now = new Date().toISOString()
+  await db(env).prepare("UPDATE sessions SET revoked_at = ? WHERE role = 'carte' AND revoked_at IS NULL").bind(now).run()
+  if (!enabled) {
+    await db(env).prepare('DELETE FROM kv WHERE key = ?').bind(CARTE_LINK_KEY).run()
+    return null
+  }
+  const link = { token: randomToken(), created_at: now }
+  await db(env).prepare('INSERT INTO kv (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at')
+    .bind(CARTE_LINK_KEY, JSON.stringify(link), now).run()
+  return link
+}
+
+/** Ouvre une connexion « carte seule » si le jeton du lien est le bon (mêmes limites d'essais que le mot de passe). */
+export async function openCarteAccess(env, request, token) {
+  await ensureSchema(env)
+  const ip = ipOf(request)
+  const since = new Date(Date.now() - TRY_WINDOW_MIN * 60_000).toISOString()
+  await db(env).prepare('DELETE FROM login_tries WHERE at < ?').bind(since).run()
+  const tries = await db(env).prepare('SELECT COUNT(*) AS n FROM login_tries WHERE ip = ?').bind(ip).first()
+  if ((tries?.n || 0) >= MAX_TRIES) return { error: `Trop d’essais. Réessayer dans ${TRY_WINDOW_MIN} minutes.` }
+  const link = await getCarteLink(env)
+  if (!link || !/^[a-f0-9]{64}$/.test(String(token)) || !safeEqual(String(token), link.token)) {
+    await db(env).prepare('INSERT INTO login_tries (ip, at) VALUES (?, ?)').bind(ip, new Date().toISOString()).run()
+    return { error: 'Ce lien n’est plus valable. Demandez le nouveau lien de mise à jour de la carte.' }
+  }
+  return { cookie: await openSession(env, request, 'carte', CARTE_DAYS) }
 }
 
 export async function logout(env, request) {
@@ -117,6 +170,7 @@ button{margin-top:16px;width:100%;font:inherit;font-weight:600;padding:12px;bord
 <input id="pw" name="password" type="password" autocomplete="current-password" required autofocus>
 ${message ? `<p class="err">${esc(message)}</p>` : ''}
 <button type="submit">Se connecter</button>
+<p style="margin:16px 0 0;font-size:13px">Vous mettez seulement la carte du site à jour ? Ouvrez le lien qui vous a été envoyé.</p>
 </form></body></html>`
   return new Response(html, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow' } })
 }

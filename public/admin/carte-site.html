@@ -86,12 +86,13 @@ input.bad{border-color:var(--bad)!important;background:#fdecea!important}
 <body>
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="./"><img src="logo-chez-lina.png" alt=""><div><b>Chez Lina</b><span>Espace admin</span></div></a>
+    <a class="brand" id="brand" href="./"><img src="logo-chez-lina.png" alt=""><div><b>Chez Lina</b><span id="brandSub">Espace admin</span></div></a>
     <nav class="nav">
-      <a href="./#/">Demandes</a>
-      <a href="./#/agenda">Agenda</a>
-      <a href="./#/reglages">Réglages</a>
+      <a href="./#/" data-admin>Demandes</a>
+      <a href="./#/agenda" data-admin>Agenda</a>
+      <a href="./#/reglages" data-admin>Réglages</a>
       <a href="carte-site" class="on">Carte du site</a>
+      <a href="#" id="logout">Déconnexion</a>
     </nav>
   </div>
 </header>
@@ -111,6 +112,11 @@ input.bad{border-color:var(--bad)!important;background:#fdecea!important}
   <div id="msg"></div>
   <div class="tabs" id="tabs"></div>
   <div id="editor"><p class="muted">Chargement de la carte…</p></div>
+  <div class="section" id="linkBox" hidden>
+    <h2>Lien pour mettre à jour la carte</h2>
+    <p class="small muted">Ce lien ouvre seulement cette page (la carte du site), sans mot de passe, et jamais les demandes, l'agenda ni les devis. Envoyez-le uniquement aux personnes qui mettent la carte à jour. « Créer un nouveau lien » désactive l'ancien immédiatement.</p>
+    <div id="linkBody" class="small"></div>
+  </div>
   <div class="section" id="histBox" hidden>
     <h2>Historique des publications</h2>
     <p class="small muted">« Restaurer » recharge une ancienne version dans l'éditeur ; elle n'est en ligne qu'après « Publier sur le site ».</p>
