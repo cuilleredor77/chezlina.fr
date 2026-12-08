@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Chez Lina · Carte du site</title>
+<link rel="icon" href="logo-chez-lina.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --cream:#fffaf2; --cream-card:#f3ebdd; --line:#eadfd2; --gold:#f4d7a7; --bronze:#c79a52;
+  --espresso:#3a271f; --brown:#625049; --muted:#75645c; --rust:#b95332; --white:#fff;
+  --ok:#2f7d4f; --warn:#b7791f; --bad:#b42318;
+  --serif:'EB Garamond', Georgia, 'Times New Roman', serif;
+  --sans:'Avenir Next', Avenir, 'Segoe UI', Arial, sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--cream);color:var(--espresso);font:15px/1.5 var(--sans);-webkit-font-smoothing:antialiased;padding-bottom:110px}
+h1,h2,h3{font-family:var(--serif);font-weight:600;margin:0}
+a{color:var(--rust)}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:980px;margin:0 auto;padding:0 16px}
+.top{background:var(--espresso);color:var(--cream);position:sticky;top:0;z-index:10}
+.top .wrap{display:flex;align-items:center;gap:14px;min-height:60px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--cream)}
+.brand img{width:34px;height:34px;object-fit:cover;border-radius:6px}
+.brand b{font-family:var(--serif);font-size:22px;font-weight:600}
+.brand span{font-size:12px;color:var(--gold);display:block;margin-top:-4px}
+.nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+.nav a{color:var(--cream);text-decoration:none;padding:8px 12px;border-radius:999px;font-size:14px}
+.nav a.on,.nav a:hover{background:rgba(255,250,242,.12)}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--white);border-radius:999px;padding:8px 14px;cursor:pointer;text-decoration:none;color:var(--espresso);font-size:14px;min-height:38px}
+.btn:hover{border-color:var(--bronze)}
+.btn.primary{background:var(--rust);border-color:var(--rust);color:var(--white)}
+.btn.small{padding:3px 10px;min-height:30px;font-size:13px}
+.btn.danger{color:var(--bad)}
+.btn[disabled]{opacity:.45;cursor:default}
+main{padding:22px 0 40px}
+.head h1{font-size:30px}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.help{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin:14px 0 20px}
+.help ol{margin:6px 0 0;padding-left:20px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tab{border:1px solid var(--line);background:var(--white);border-radius:999px;padding:6px 12px;cursor:pointer;font-size:14px}
+.tab.on{background:var(--espresso);color:var(--cream);border-color:var(--espresso)}
+.section{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:16px}
+.section > h2{font-size:24px;margin-bottom:8px}
+.item{border-top:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:1fr auto;gap:8px 12px}
+.item.off{opacity:.55}
+.item.off .name{text-decoration:line-through}
+.fields{display:grid;grid-template-columns:1fr 130px;gap:8px}
+.fields .wide{grid-column:1 / -1}
+.fields.wine{grid-template-columns:1fr 110px 110px}
+label.f{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--muted)}
+label.f input,label.f textarea{border:1px solid var(--line);border-radius:10px;padding:7px 10px;background:var(--cream);font-size:15px;color:var(--espresso)}
+label.f textarea{resize:vertical;min-height:40px}
+label.f input:focus,label.f textarea:focus{outline:2px solid var(--gold);border-color:var(--bronze)}
+input.bad{border-color:var(--bad)!important;background:#fdecea!important}
+.side{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.side .row{display:flex;gap:4px}
+.toggle{display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;white-space:nowrap}
+.opts{grid-column:1 / -1;display:flex;flex-direction:column;gap:6px;padding-left:12px;border-left:3px solid var(--cream-card)}
+.opts .opt{display:grid;grid-template-columns:1fr 110px auto;gap:6px;align-items:end}
+.photo{font-size:12px;color:var(--muted)}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--espresso);color:var(--cream);z-index:20}
+.bar .wrap{display:flex;align-items:center;gap:12px;min-height:72px;flex-wrap:wrap;padding-top:8px;padding-bottom:8px}
+.bar input{flex:1;min-width:200px;border:0;border-radius:999px;padding:9px 14px;background:var(--cream);color:var(--espresso)}
+.bar .state{font-size:14px;color:var(--gold)}
+.msg{border-radius:12px;padding:12px 16px;margin:0 0 16px}
+.msg.ok{background:#e7f3ec;color:var(--ok)}
+.msg.err{background:#fdecea;color:var(--bad)}
+.msg.info{background:var(--cream-card)}
+.hist{list-style:none;margin:0;padding:0}
+.hist li{display:flex;justify-content:space-between;gap:10px;align-items:center;border-top:1px solid var(--line);padding:8px 0}
+@media (max-width:640px){.fields,.fields.wine{grid-template-columns:1fr}.item{grid-template-columns:1fr}.side{flex-direction:row;align-items:center;justify-content:space-between}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="logo-chez-lina.png" alt=""><div><b>Chez Lina</b><span>Espace admin</span></div></a>
+    <nav class="nav">
+      <a href="./#/">Demandes</a>
+      <a href="./#/agenda">Agenda</a>
+      <a href="./#/reglages">Réglages</a>
+      <a href="carte-site" class="on">Carte du site</a>
+    </nav>
+  </div>
+</header>
+<main><div class="wrap">
+  <div class="head"><h1>Carte du site</h1><p class="muted">Ce qui est affiché sur <a href="https://chezlina.fr/la-carte" target="_blank" rel="noopener">chezlina.fr/la-carte</a>, la page À emporter et la commande en ligne.</p></div>
+  <div class="help small">
+    <b>Comment faire</b>
+    <ol>
+      <li>Modifiez un nom, une description ou un prix directement dans les cases.</li>
+      <li>Un plat épuisé ou retiré : décochez « Sur la carte ». Il disparaît du site sans être effacé.</li>
+      <li>Cliquez sur <b>Publier sur le site</b> en bas de page : le site est à jour environ 1 minute plus tard.</li>
+    </ol>
+    <p style="margin:8px 0 0">Les prix s'écrivent simplement : <b>12</b> ou <b>10,50</b> (le « € » est ajouté tout seul). Une erreur ? L'historique en bas de page permet de revenir à une version précédente.</p>
+  </div>
+  <div id="msg"></div>
+  <div class="tabs" id="tabs"></div>
+  <div id="editor"><p class="muted">Chargement de la carte…</p></div>
+  <div class="section" id="histBox" hidden>
+    <h2>Historique des publications</h2>
+    <p class="small muted">« Restaurer » recharge une ancienne version dans l'éditeur ; elle n'est en ligne qu'après « Publier sur le site ».</p>
+    <ul class="hist" id="hist"></ul>
+  </div>
+</div></main>
+<div class="bar"><div class="wrap">
+  <span class="state" id="state">Aucune modification</span>
+  <input id="note" maxlength="120" placeholder="Note pour l'historique (facultatif), ex. : nouveau prix du mouton">
+  <button class="btn primary" id="publish" disabled>Publier sur le site</button>
+</div></div>
+<script src="carte-site.js"></script>
+</body>
+</html>

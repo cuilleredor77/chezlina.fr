@@ -1,0 +1,254 @@
+// Éditeur de la carte du site (chezlina.fr/admin/carte-site).
+// Lit et publie src/data/menu.json via /api/crm/carte (voir functions/_crm/carte.js).
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  let C = null;          // carte en cours d'édition
+  let saved = '';        // dernière version publiée (JSON)
+  let sha = null;        // version GitHub de départ
+  let tab = 'formules';
+  let busy = false;
+
+  // Rubriques affichées en onglets. kind : champs proposés pour chaque élément.
+  const GROUPS = [
+    { id: 'formules', label: 'Formules', list: () => [{ title: 'Formules', items: C.formules.items }], kind: 'formule' },
+    { id: 'plats', label: 'Plats, entrées, desserts', list: () => C.menuSections, kind: 'plat' },
+    { id: 'boissons', label: 'Boissons', list: () => C.drinksSections, kind: 'boisson' },
+    { id: 'cocktails', label: 'Cocktails', list: () => C.cocktailSections, kind: 'cocktail' },
+    { id: 'vins', label: 'Vins', list: () => C.wineSections, kind: 'vin' },
+  ];
+
+  // Prix : « 12 », « 12 € », « 10.5 », « 10,50 » → « 12 € », « 10,50 € ». Renvoie null si illisible.
+  function toPrice(raw) {
+    let v = String(raw || '').replace(/€/g, '').replace(/\s/g, '').replace('.', ',');
+    if (!v) return '';
+    if (!/^\d{1,4}(,\d{1,2})?$/.test(v)) return null;
+    let [euros, cents] = v.split(',');
+    euros = String(Number(euros));
+    if (cents === undefined || /^0+$/.test(cents)) return euros + ' €';
+    if (cents.length === 1) cents += '0';
+    return euros + ',' + cents + ' €';
+  }
+  const showPrice = (p) => (p ? String(p).replace(/\s?€$/, '') : '');
+
+  function message(kind, html) {
+    $('msg').innerHTML = html ? '<div class="msg ' + kind + '">' + html + '</div>' : '';
+    if (html) $('msg').scrollIntoView({ block: 'nearest' });
+  }
+
+  async function api(path, init) {
+    const res = await fetch('/api/crm/carte' + path, { credentials: 'same-origin', ...init, headers: { 'content-type': 'application/json' } });
+    if (res.status === 401) { location.href = '/admin/connexion'; throw new Error('Connexion requise.'); }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Erreur ' + res.status);
+    return data;
+  }
+
+  const dirty = () => C && JSON.stringify(C) !== saved;
+  function refreshBar() {
+    const bad = document.querySelectorAll('input.bad').length;
+    const d = dirty();
+    $('state').textContent = bad ? bad + ' prix à corriger' : d ? 'Modifications non publiées' : 'Aucune modification';
+    $('publish').disabled = busy || !d || bad > 0;
+  }
+
+  // ---------- Rendu ----------
+  function field(label, path, value, opts = {}) {
+    const tag = opts.area ? 'textarea' : 'input';
+    const attrs = ' data-path="' + path + '"' + (opts.price ? ' data-price="1" inputmode="decimal"' : '') + (opts.ph ? ' placeholder="' + esc(opts.ph) + '"' : '');
+    const inner = opts.area ? '<textarea rows="1"' + attrs + '>' + esc(value) + '</textarea>' : '<input' + attrs + ' value="' + esc(value) + '">';
+    return '<label class="f' + (opts.wide ? ' wide' : '') + '"><span>' + label + '</span>' + inner + '</label>';
+  }
+
+  function itemHTML(g, si, ii, it, count) {
+    const p = g.id + '.' + si + '.' + ii;
+    const hasOpts = Array.isArray(it.priceOptions) || Array.isArray(it.lines);
+    let f = '';
+    if (g.kind === 'vin') {
+      f = '<div class="fields wine">' + field('Nom du vin', p + '.name', it.name) + field('Prix au verre', p + '.glass', showPrice(it.glass), { price: 1, ph: '—' }) + field('Prix bouteille', p + '.bottle', showPrice(it.bottle), { price: 1 }) + '</div>';
+    } else {
+      f = '<div class="fields">' + field(g.kind === 'boisson' ? 'Boisson' : 'Nom', p + '.name', it.name);
+      f += hasOpts ? '<span></span>' : field('Prix', p + '.price', showPrice(it.price), { price: 1 });
+      if (g.kind === 'formule') f += field('Sous-titre', p + '.subtitle', it.subtitle, { wide: 1 });
+      if (g.kind === 'formule' || g.kind === 'plat') f += field('Description', p + '.description', it.description, { wide: 1, area: 1 });
+      if (g.kind === 'cocktail') f += field('Accroche', p + '.tag', it.tag, { wide: 1 });
+      if (g.kind === 'formule' && it.note !== undefined) f += field('Précision', p + '.note', it.note, { wide: 1 });
+      f += '</div>';
+    }
+    if (hasOpts) {
+      const key = it.priceOptions ? 'priceOptions' : 'lines';
+      f += '<div class="opts"><span class="small muted">Plusieurs prix :</span>' + it[key].map((o, oi) =>
+        '<div class="opt">' + field('Libellé', p + '.' + key + '.' + oi + '.label', o.label) + field('Prix', p + '.' + key + '.' + oi + '.price', showPrice(o.price), { price: 1 }) +
+        '<button class="btn small danger" data-act="optdel" data-p="' + p + '" data-k="' + key + '" data-i="' + oi + '" ' + (it[key].length < 2 ? 'disabled' : '') + '>Retirer</button></div>').join('') +
+        '<div><button class="btn small" data-act="optadd" data-p="' + p + '" data-k="' + key + '">+ Ajouter un prix</button></div></div>';
+    }
+    const side = '<div class="side">' +
+      '<label class="toggle"><input type="checkbox" data-act="toggle" data-p="' + p + '"' + (it.hidden ? '' : ' checked') + '> Sur la carte</label>' +
+      '<div class="row"><button class="btn small" title="Monter" data-act="up" data-p="' + p + '" ' + (ii === 0 ? 'disabled' : '') + '>↑</button>' +
+      '<button class="btn small" title="Descendre" data-act="down" data-p="' + p + '" ' + (ii === count - 1 ? 'disabled' : '') + '>↓</button>' +
+      '<button class="btn small danger" data-act="del" data-p="' + p + '">Supprimer</button></div>' +
+      (it.image ? '<span class="photo">Avec photo</span>' : '') + '</div>';
+    return '<div class="item' + (it.hidden ? ' off' : '') + '"><div>' + f + '</div>' + side + '</div>';
+  }
+
+  function render() {
+    $('tabs').innerHTML = GROUPS.map((g) => '<button class="tab' + (g.id === tab ? ' on' : '') + '" data-tab="' + g.id + '">' + g.label + '</button>').join('');
+    const g = GROUPS.find((x) => x.id === tab);
+    $('editor').innerHTML = g.list().map((s, si) =>
+      '<div class="section"><h2>' + esc(s.title) + '</h2>' +
+      s.items.map((it, ii) => itemHTML(g, si, ii, it, s.items.length)).join('') +
+      '<div style="border-top:1px solid var(--line);padding-top:12px"><button class="btn" data-act="add" data-g="' + g.id + '" data-s="' + si + '">+ Ajouter ' + (g.kind === 'vin' ? 'un vin' : g.kind === 'boisson' ? 'une boisson' : g.kind === 'cocktail' ? 'un cocktail' : g.kind === 'formule' ? 'une formule' : 'un plat') + ' dans « ' + esc(s.title) + ' »</button></div></div>').join('');
+    document.querySelectorAll('[data-price]').forEach(checkPriceInput);
+    refreshBar();
+  }
+
+  // ---------- Accès aux données par chemin « groupe.rubrique.élément[.clé[.n.clé]] » ----------
+  function itemAt(p) {
+    const [gid, si, ii] = p.split('.');
+    const s = GROUPS.find((x) => x.id === gid).list()[+si];
+    return { section: s, index: +ii, item: s.items[+ii] };
+  }
+  function setPath(path, value) {
+    const parts = path.split('.');
+    const { item } = itemAt(parts.slice(0, 3).join('.'));
+    let o = item;
+    const rest = parts.slice(3);
+    for (let i = 0; i < rest.length - 1; i++) o = o[rest[i]];
+    const k = rest[rest.length - 1];
+    if (value === '' && ['description', 'subtitle', 'note', 'tag', 'glass'].includes(k)) delete o[k];
+    else o[k] = value;
+  }
+  function checkPriceInput(input) {
+    const raw = input.value.trim();
+    const optional = /\.glass$/.test(input.dataset.path);
+    const v = toPrice(raw);
+    input.classList.toggle('bad', v === null || (v === '' && !optional));
+    return v;
+  }
+
+  // ---------- Événements ----------
+  document.addEventListener('input', (e) => {
+    const el = e.target;
+    if (!el.dataset || !el.dataset.path || !C) return;
+    if (el.dataset.price) {
+      const v = checkPriceInput(el);
+      if (v !== null) setPath(el.dataset.path, v);
+    } else {
+      setPath(el.dataset.path, el.tagName === 'TEXTAREA' ? el.value : el.value);
+    }
+    refreshBar();
+  });
+  document.addEventListener('change', (e) => {
+    const el = e.target;
+    if (el.dataset && el.dataset.price) { const v = checkPriceInput(el); if (v) el.value = showPrice(v); }
+    if (el.dataset && el.dataset.path && !el.dataset.price && el.dataset.path.endsWith('.name')) {
+      el.value = el.value.trim(); setPath(el.dataset.path, el.value); refreshBar();
+    }
+  });
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-tab],[data-act],#publish,[data-restore]');
+    if (!b) return;
+    if (b.dataset.tab) { tab = b.dataset.tab; render(); return; }
+    if (b.id === 'publish') { publish(); return; }
+    if (b.dataset.restore) { restore(b.dataset.restore, b.dataset.label); return; }
+    const act = b.dataset.act;
+    if (act === 'toggle') {
+      const { item } = itemAt(b.dataset.p);
+      if (b.checked) delete item.hidden; else item.hidden = true;
+      render(); return;
+    }
+    e.preventDefault();
+    if (act === 'add') {
+      const g = GROUPS.find((x) => x.id === b.dataset.g);
+      const s = g.list()[+b.dataset.s];
+      s.items.push(g.kind === 'vin' ? { name: '', bottle: '' } : { name: '', price: '' });
+      render();
+      const inputs = $('editor').querySelectorAll('[data-path$=".name"]');
+      const last = [...inputs].filter((i) => i.dataset.path.startsWith(g.id + '.' + b.dataset.s + '.')).pop();
+      if (last) last.focus();
+      return;
+    }
+    const { section, index, item } = itemAt(b.dataset.p);
+    if (act === 'del') {
+      if (!confirm('Supprimer « ' + (item.name || 'cet élément') + ' » de la carte ?\n\nPour un plat simplement épuisé, décochez plutôt « Sur la carte ».')) return;
+      section.items.splice(index, 1);
+    } else if (act === 'up' && index > 0) {
+      section.items.splice(index - 1, 0, section.items.splice(index, 1)[0]);
+    } else if (act === 'down' && index < section.items.length - 1) {
+      section.items.splice(index + 1, 0, section.items.splice(index, 1)[0]);
+    } else if (act === 'optadd') {
+      item[b.dataset.k].push({ label: '', price: '' });
+    } else if (act === 'optdel') {
+      item[b.dataset.k].splice(+b.dataset.i, 1);
+    }
+    render();
+  });
+  window.addEventListener('beforeunload', (e) => { if (dirty()) { e.preventDefault(); e.returnValue = ''; } });
+
+  // ---------- Vérification avant publication ----------
+  function problems() {
+    const out = [];
+    const each = (items, where, kind) => items.forEach((it, i) => {
+      const n = it.name ? '« ' + it.name + ' »' : where + ' n° ' + (i + 1);
+      if (!it.name || !it.name.trim()) out.push(where + ' n° ' + (i + 1) + ' : nom manquant.');
+      if (kind === 'vin') { if (!it.bottle && !it.glass) out.push(n + ' : prix manquant.'); return; }
+      const opts = it.priceOptions || it.lines;
+      if (opts) opts.forEach((o) => { if (!o.label || !o.price) out.push(n + ' : un des prix est incomplet.'); });
+      else if (!it.price) out.push(n + ' : prix manquant.');
+    });
+    each(C.formules.items, 'Formules', 'formule');
+    GROUPS.slice(1).forEach((g) => g.list().forEach((s) => each(s.items, s.title, g.kind)));
+    return out;
+  }
+
+  async function publish() {
+    if (busy || !dirty()) return;
+    const list = problems();
+    if (list.length) { message('err', '<b>À corriger avant de publier :</b><br>' + list.map(esc).join('<br>')); return; }
+    if (!confirm('Publier ces modifications sur chezlina.fr ?\n\nLe site sera à jour dans environ 1 minute.')) return;
+    busy = true; refreshBar(); $('publish').textContent = 'Publication…';
+    try {
+      const r = await api('', { method: 'PUT', body: JSON.stringify({ carte: C, sha, message: $('note').value }) });
+      sha = r.sha; saved = JSON.stringify(C); $('note').value = '';
+      message('ok', '<b>Carte publiée.</b> Le site sera à jour dans environ 1 minute : <a href="https://chezlina.fr/la-carte" target="_blank" rel="noopener">voir la carte en ligne</a>.');
+      loadHistory();
+    } catch (err) {
+      message('err', esc(err.message));
+    } finally {
+      busy = false; $('publish').textContent = 'Publier sur le site'; refreshBar();
+    }
+  }
+
+  // ---------- Historique ----------
+  async function loadHistory() {
+    try {
+      const { versions } = await api('/historique');
+      $('hist').innerHTML = versions.map((v, i) => '<li><span><b>' + new Date(v.date).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }) + '</b> · ' + esc(v.message) + (i === 0 ? ' <span class="small muted">(en ligne)</span>' : '') + '</span>' +
+        (i === 0 ? '' : '<button class="btn small" data-restore="' + v.ref + '" data-label="' + esc(new Date(v.date).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })) + '">Restaurer</button>') + '</li>').join('');
+      $('histBox').hidden = false;
+    } catch { /* l'historique est facultatif */ }
+  }
+  async function restore(ref, label) {
+    if (dirty() && !confirm('Vos modifications non publiées seront perdues. Continuer ?')) return;
+    try {
+      const { carte } = await api('/version/' + ref);
+      C = carte; render();
+      message('info', 'Version du ' + esc(label) + ' chargée. Vérifiez-la, puis cliquez sur <b>Publier sur le site</b> pour la remettre en ligne.');
+    } catch (err) { message('err', esc(err.message)); }
+  }
+
+  // ---------- Démarrage ----------
+  (async function start() {
+    try {
+      const r = await api('');
+      C = r.carte; sha = r.sha; saved = JSON.stringify(C);
+      render();
+      loadHistory();
+    } catch (err) {
+      $('editor').innerHTML = '';
+      message('err', esc(err.message));
+    }
+  })();
+})();

@@ -4,7 +4,9 @@
 //   DELETE /api/crm/demandes/:id    supprime une demande
 //   PUT    /api/crm/reglages        { settings, seq } ; les numéros de devis gardent le plus grand
 //   POST   /api/crm/deconnexion     ferme la connexion
+//   GET/PUT /api/crm/carte          carte du site (voir functions/_crm/carte.js)
 import { db, ensureSchema, json, logout } from '../../_crm/lib.js'
+import { carteRoute } from '../../_crm/carte.js'
 
 const MAX_BYTES = 500_000
 
@@ -23,8 +25,9 @@ async function body(request) {
 
 export async function onRequest({ request, env, params }) {
   try {
-    await ensureSchema(env)
     const parts = [].concat(params.path || [])
+    if (parts[0] === 'carte') return await carteRoute(request, env, parts)
+    await ensureSchema(env)
     const [resource, id] = parts
     const method = request.method
 
