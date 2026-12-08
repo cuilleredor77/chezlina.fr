@@ -363,10 +363,12 @@
     location.href = '/admin/connexion';
   });
   async function setupRole() {
-    let role = 'admin';
-    try { role = (await call('GET', '/session')).role; } catch { /* par défaut : admin */ }
+    // Liens du CRM cachés par défaut : affichés seulement si la connexion admin est confirmée.
+    let role = 'carte';
+    try { role = (await call('GET', '/session')).role || 'admin'; } catch { /* reste caché */ }
+    if (role !== 'carte') document.body.classList.add('admin');
     if (role === 'carte') {
-      document.querySelectorAll('[data-admin]').forEach((a) => a.remove());
+      document.querySelectorAll('[data-admin],[data-admin-text]').forEach((a) => a.remove());
       $('brand').href = 'carte-site';
       $('brandSub').textContent = 'Carte du site';
       $('logout').remove();

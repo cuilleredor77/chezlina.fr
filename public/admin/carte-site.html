@@ -33,6 +33,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
 .nav a{color:var(--cream);text-decoration:none;padding:8px 12px;border-radius:999px;font-size:14px}
 .nav a.on,.nav a:hover{background:rgba(255,250,242,.12)}
+.nav [data-admin],#logout{display:none}
+body.admin .nav [data-admin],body.admin #logout{display:inline-block}
 .btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--white);border-radius:999px;padding:8px 14px;cursor:pointer;text-decoration:none;color:var(--espresso);font-size:14px;min-height:38px}
 .btn:hover{border-color:var(--bronze)}
 .btn.primary{background:var(--rust);border-color:var(--rust);color:var(--white)}
@@ -124,7 +126,7 @@ details.help[open] summary{margin-bottom:4px}
   </div>
 </header>
 <main><div class="wrap">
-  <div class="head"><h1>Carte du site</h1><p class="muted">Ce qui est affiché sur <a href="https://chezlina.fr/la-carte" target="_blank" rel="noopener">chezlina.fr/la-carte</a>, la page À emporter, la commande en ligne et les devis du CRM.</p></div>
+  <div class="head"><h1>Carte du site</h1><p class="muted">Ce qui est affiché sur <a href="https://chezlina.fr/la-carte" target="_blank" rel="noopener">chezlina.fr/la-carte</a>, la page À emporter et la commande en ligne<span data-admin-text>, ainsi que les devis du CRM</span>.</p></div>
   <details class="help small" id="help">
     <summary>Comment faire ?</summary>
     <ol>
