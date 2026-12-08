@@ -4,7 +4,7 @@
 export const faq = [
   {
     question: 'Quels sont les horaires du restaurant Chez Lina à Brunoy ?',
-    answer: 'Du mardi au vendredi de 11 h 45 à 14 h 45 et de 18 h 45 à 23 h 45, et le samedi en service continu de 11 h 45 à 23 h 45. Le restaurant est fermé le dimanche et le lundi. Le dimanche, la salle peut être privatisée pour vos événements.',
+    answer: 'Du mardi au samedi de 11 h 45 à 14 h 45 et de 18 h 45 à 23 h 45. Le restaurant est fermé le dimanche et le lundi. Le dimanche, la salle peut être privatisée pour vos événements.',
     pages: ['cuisine', 'emporter'],
   },
   {
@@ -19,7 +19,7 @@ export const faq = [
   },
   {
     question: 'Jusqu’à quelle heure peut-on réserver une table ?',
-    answer: 'La dernière réservation est possible 45 minutes avant la fermeture : jusqu’à 14 h le midi et 23 h le soir du mardi au vendredi, et jusqu’à 23 h le samedi.',
+    answer: 'La dernière réservation est possible 45 minutes avant la fermeture : jusqu’à 14 h le midi et 23 h le soir, du mardi au samedi.',
     pages: [],
   },
   {
@@ -29,7 +29,7 @@ export const faq = [
   },
   {
     question: 'Jusqu’à quelle heure peut-on retirer une commande à emporter ?',
-    answer: 'Le dernier retrait est possible 15 minutes avant la fermeture : jusqu’à 14 h 30 le midi et 23 h 30 le soir du mardi au vendredi, et jusqu’à 23 h 30 le samedi. Il n’y a pas de vente à emporter le dimanche ni le lundi.',
+    answer: 'Le dernier retrait est possible 15 minutes avant la fermeture : jusqu’à 14 h 30 le midi et 23 h 30 le soir, du mardi au samedi. Il n’y a pas de vente à emporter le dimanche ni le lundi.',
     pages: ['emporter'],
   },
   {

@@ -16,9 +16,8 @@ function createTimeSlots(startHour, startMinute, count) {
   })
 }
 
-// Services : 11h45-14h45 / 18h45-23h45 du mardi au vendredi, 11h45-23h45 en continu le samedi
-const WEEKDAY_SERVICES = [[11 * 60 + 45, 14 * 60 + 45], [18 * 60 + 45, 23 * 60 + 45]]
-const SATURDAY_SERVICES = [[11 * 60 + 45, 23 * 60 + 45]]
+// Services : 11h45-14h45 / 18h45-23h45 du mardi au samedi
+const SERVICES = [[11 * 60 + 45, 14 * 60 + 45], [18 * 60 + 45, 23 * 60 + 45]]
 // Dernière réservation 45 min avant la fermeture, dernier retrait à emporter 15 min avant
 const LAST_SLOT_BEFORE_CLOSING = { table: 45, takeaway: 15 }
 
@@ -67,20 +66,13 @@ function isSunday(date) {
   return new Date(year, month - 1, day).getDay() === 0
 }
 
-const OPENING_HOURS_NOTE = 'Mar–ven : 11 h 45–14 h 45 et 18 h 45–23 h 45 · Sam : 11 h 45–23 h 45 en continu · Fermé dim. (privatisation possible) et lun.'
-
-function isSaturday(date) {
-  if (!date) return false
-  const [year, month, day] = date.split('-').map(Number)
-  return new Date(year, month - 1, day).getDay() === 6
-}
+const OPENING_HOURS_NOTE = 'Mar–sam : 11 h 45–14 h 45 et 18 h 45–23 h 45 · Fermé dim. (privatisation possible) et lun.'
 
 function getDaySlots(date, service) {
   const [year, month, day] = date.split('-').map(Number)
   const dayOfWeek = new Date(year, month - 1, day).getDay() // 0 = dimanche, 1 = lundi
   if (dayOfWeek === 0 || dayOfWeek === 1) return [] // fermé le dimanche (privatisation possible) et le lundi
-  const services = dayOfWeek === 6 ? SATURDAY_SERVICES : WEEKDAY_SERVICES // samedi : service continu
-  return createServiceSlots(services, LAST_SLOT_BEFORE_CLOSING[service])
+  return createServiceSlots(SERVICES, LAST_SLOT_BEFORE_CLOSING[service])
 }
 
 function getAvailableTimeSlots(date, leadMinutes, service) {
@@ -433,13 +425,6 @@ export default function Reservation() {
                                 {getDaySlots(data.date, data.service).length === 0 ? 'Fermé ce jour-là' : (data.service === 'table' ? 'Plus de créneau disponible ce jour' : 'Plus de retrait disponible ce jour')}
                               </option>
                             ) : (
-                              isSaturday(data.date) ? (
-                                <optgroup label="Service continu">
-                                  {availableTimeSlots.map((slot) => (
-                                    <option key={slot} value={slot}>{formatBookingTime(slot)}</option>
-                                  ))}
-                                </optgroup>
-                              ) : (
                               <>
                                 {availableTimeSlots.some((slot) => Number(slot.split(':')[0]) < 17) && (
                                   <optgroup label="Service du midi">
@@ -456,7 +441,6 @@ export default function Reservation() {
                                   </optgroup>
                                 )}
                               </>
-                              )
                             )}
                           </select>
                         </div>

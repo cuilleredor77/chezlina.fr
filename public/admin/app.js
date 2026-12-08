@@ -13,7 +13,7 @@ const LINA = {
   email: 'contact@chezlina.fr',
   site: 'chezlina.fr',
   siret: '109 488 429 00019',
-  horaires: 'Du mardi au vendredi de 11h45 à 14h45 et de 18h45 à 23h45 · le samedi de 11h45 à 23h45 en service continu · fermé le dimanche (salle privatisable) et le lundi',
+  horaires: 'Du mardi au samedi de 11h45 à 14h45 et de 18h45 à 23h45 · fermé le dimanche (salle privatisable) et le lundi',
 };
 
 const TYPES = {
@@ -588,7 +588,7 @@ function mailOf(d) {
     t.total ? '• Confirmation : la réservation est confirmée à réception du devis signé et d’un acompte de ' + eur(t.deposit) + ' (' + t.pct + ' %). Le solde de ' + eur(t.balance) + ' est à régler ' + DB.settings.balanceWhen + '.' : '• Confirmation : le montant sera précisé une fois le menu validé ensemble.',
     '• Le menu reste modulable : il suffit de répondre à ce message pour l’ajuster.',
     '',
-    'Pour toute question, l’équipe est joignable au ' + LINA.tel + ', du mardi au vendredi de 11h45 à 14h45 et de 18h45 à 23h45, et le samedi de 11h45 à 23h45 en service continu.',
+    'Pour toute question, l’équipe est joignable au ' + LINA.tel + ', du mardi au samedi de 11h45 à 14h45 et de 18h45 à 23h45.',
     '',
     'Au plaisir de vous recevoir au ' + LINA.adresse + '.',
     '',

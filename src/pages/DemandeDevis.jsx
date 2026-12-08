@@ -130,7 +130,7 @@ export default function DemandeDevis() {
         <div className="shell">
           <div className="reservation-card">
             <div className="form-note" style={{ marginBottom: 20 }}>
-              Le restaurant vous accueille du mardi au vendredi de 11h45 à 14h45 et de 18h45 à 23h45, et le samedi de 11h45 à 23h45 en service continu.
+              Le restaurant vous accueille du mardi au samedi de 11h45 à 14h45 et de 18h45 à 23h45.
               Fermé le dimanche, la salle reste privatisable ce jour-là ; fermé le lundi.
               <br />Demande à faire au moins 72 h à l&rsquo;avance. Besoin urgent ? Appelez le <a href="tel:+33651197751">06 51 19 77 51</a>.
             </div>

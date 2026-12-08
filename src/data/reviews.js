@@ -1,8 +1,28 @@
-// Note et nombre d’avis relevés sur la fiche Google (124 × 5★ + 14 × 4★ + 3 × 3★ + 1 × 1★ = 686 / 142 = 4,83) — mis à jour le 24 novembre 2026
+// Note et nombre d’avis relevés sur la fiche Google (150 × 5★ + 15 × 4★ + 3 × 3★ + 1 × 1★ = 820 / 169 = 4,85) — mis à jour le 8 décembre 2026
 // Seuls des avis 5★ sont repris (la carte affiche 5 étoiles). Fautes de frappe corrigées, prénom du serveur écrit « Gérémy ».
-export const reviewStats = { rating: '4,83', count: 142 }
+export const reviewStats = { rating: '4,85', count: 169 }
 
 export const reviews = [
+  { name: 'Fadwa Zari', text: 'Délicieux ! Riche en saveurs, avec un bon goût ! Je suis très contente d’avoir découvert le restaurant avec mes amies. À bientôt ! Et le cocktail Joséphine Baker, une tuerie !' },
+  { name: 'Sylsisi', text: 'Très belle découverte, une cuisine excellente, faite maison, très très bonne. Ce restaurant nous a fait voyager. Personnel très sympathique : j’y retournerai et je le recommande vivement !' },
+  { name: 'Armelle Tchanga', text: 'Nous avons été très bien accueillis par Gérémy, nous avons très bien mangé, c’était délicieux et les plats étaient copieux. Merci !' },
+  { name: 'Adrien Raquin', text: 'Superbe restaurant et très bon accueil grâce à Gérémy, nous avons été conseillés comme il fallait. La viande était excellente, ainsi que les entrées. Je recommande vivement !' },
+  { name: 'Thierry Faro', text: 'Bravo à Gérémy pour sa présence en salle et à Olivia, parfaite pour une première journée. La cuisine est excellente ! Mention spéciale pour la planche à partager en entrée. Les portions sont généreuses, et la petite boîte doggy bag permet de ramener le surplus à la maison. Bref, nous avons adoré.' },
+  { name: 'Asma Mouchrit', text: 'Excellent ! Des saveurs peu communes, des plats très bien dressés, et surtout un service de qualité avec une personne à l’accueil très gentille et à l’écoute. Un grand merci à ces adresses d’exister !' },
+  { name: 'Pierre-Luc Machefer', text: 'Un accueil aux petits oignons par Gérémy et son équipe. Des plats savoureux et généreux. Des conseils personnalisés. C’est une très bonne expérience et un voyage culinaire que je recommande !' },
+  { name: 'Julie Sercesme', text: 'Nous avons très bien mangé. Les brochettes de bœuf étaient délicieuses et tendres. Gérémy nous a servis durant la soirée : merci beaucoup pour le professionnalisme et la qualité.' },
+  { name: 'Tifani Thanabalasingam', text: 'Restaurant très joli, plats succulents ! Gérémy et Olivia étaient aux petits soins, nous reviendrons !' },
+  { name: 'Yohan Derozier', text: 'Très bonne ambiance avec un service de qualité, et un responsable, Gérémy, à l’écoute et de très bons conseils. Nous avons passé un très bon moment.' },
+  { name: 'Lola Lila', text: 'Première expérience chez Lina : je recommande et je reviendrai. Service rapide, menu bon, qualitatif et quantitatif. Très bien pour un bon repas le midi ou le soir.' },
+  { name: 'Florence Mahi', text: 'Très bon ! Accueil, service, ambiance sympa. Mention spéciale à Laure pour son sourire ! Et merci Gérémy ! Nous reviendrons avec plaisir !' },
+  { name: 'Lilioubma', text: 'Ambiance et déco du resto top. Accueil chaleureux. Nous nous sommes sentis bien et avons été bien reçus, en plus les plats sont généreux et très bien présentés.' },
+  { name: 'Anne-Laure M', text: 'Super accueil, super service, je remercie Gérémy et Laure. Je recommande ce restaurant à 100 %.' },
+  { name: 'Elodie Daudignac', text: 'Excellente expérience : un accueil chaleureux et une belle découverte culinaire. À refaire !' },
+  { name: 'Gaël Zola', text: 'Une très belle découverte ! Les plats étaient absolument délicieux, savoureux et préparés avec soin. Le service est irréprochable, avec une équipe souriante, chaleureuse et toujours de bonne humeur. Un vrai plaisir du début à la fin ! Je recommande les yeux fermés.' },
+  { name: 'Adrienne Naha', text: 'Merci beaucoup à Chez Lina pour l’accueil, aussi chaleureux que convivial, sans oublier le repas. Merci beaucoup à Gérémy pour son service de qualité ! Je recommande à 100 %.' },
+  { name: 'Sam Bouziane', text: 'Nous avons super bien mangé, très bien été accueillies aussi, et le service est rapide. Les serveurs sont très sympathiques et attentionnés envers tous les clients. Vraiment un délice, je recommande fortement.' },
+  { name: 'Ousmane Bah', text: 'Restaurant super propre, super accueil, plats extrêmement bons et généreux. Vous pouvez y aller les yeux fermés !' },
+  { name: 'Terry Bavua', text: 'Une expérience client au top : la nourriture, le service et l’ambiance étaient vraiment au top. Je recommande à 100 %.' },
   { name: 'Izzy', text: 'Un réel plaisir d’avoir dîné Chez Lina. Un service très agréable, une salle élégante et joliment décorée, une cuisine savoureuse, parfaitement maîtrisée et sublimement dressée. La morue frite était délicieuse. Excellent rapport qualité-prix : n’hésitez pas, courez-y !' },
   { name: 'Antony H', text: 'Une excellente adresse à Brunoy ! Tout était parfait, du début à la fin. L’accueil est chaleureux, le personnel souriant, attentionné et très professionnel. Les plats sont délicieux, généreux et préparés avec soin. Une très belle découverte que je recommande les yeux fermés !' },
   { name: 'Wendy Leroy', text: 'J’y suis allée pour mon anniversaire, un midi, avec mon mari. En plus d’un accueil très agréable, nous avons super bien mangé : des plats bien servis et délicieux, nous nous sommes régalés ! Nous reviendrons avec plaisir.' },
