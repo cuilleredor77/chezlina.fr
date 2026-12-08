@@ -128,6 +128,7 @@ const orderGroups = ORDER_GROUPS.map((group) => ({
   items: [...(group.title === 'Plats' ? [DAILY_DISH] : []), ...menuSections
     .filter((section) => group.sections.includes(section.title))
     .flatMap((section) => section.items)
+    .filter((item) => item.takeaway !== false) // décoché « À emporter » dans l'admin
     .flatMap((item) => (item.priceOptions
       ? item.priceOptions.map((option) => ({ id: `${item.name} (${option.label})`, price: option.price }))
       : [{ id: item.name, price: item.price }]))],

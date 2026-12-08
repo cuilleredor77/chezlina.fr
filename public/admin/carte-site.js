@@ -89,6 +89,7 @@
     }
     const side = '<div class="side">' +
       '<label class="toggle"><input type="checkbox" data-act="toggle" data-p="' + p + '"' + (it.hidden ? '' : ' checked') + '> Sur la carte</label>' +
+      (g.kind === 'plat' ? '<label class="toggle" title="Proposé dans la commande à emporter en ligne"><input type="checkbox" data-act="takeaway" data-p="' + p + '"' + (it.takeaway === false || it.hidden ? '' : ' checked') + (it.hidden ? ' disabled' : '') + '> À emporter</label>' : '') +
       '<div class="row"><button class="btn small" title="Monter" data-act="up" data-p="' + p + '" ' + (ii === 0 ? 'disabled' : '') + '>↑</button>' +
       '<button class="btn small" title="Descendre" data-act="down" data-p="' + p + '" ' + (ii === count - 1 ? 'disabled' : '') + '>↓</button>' +
       '<button class="btn small danger" data-act="del" data-p="' + p + '">Supprimer</button></div>' +
@@ -203,6 +204,11 @@
     if (b.id === 'publish') { publish(); return; }
     if (b.dataset.restore) { restore(b.dataset.restore, b.dataset.label); return; }
     const act = b.dataset.act;
+    if (act === 'takeaway') {
+      const { item } = itemAt(b.dataset.p);
+      if (b.checked) delete item.takeaway; else item.takeaway = false;
+      render(); return;
+    }
     if (act === 'toggle') {
       const { item } = itemAt(b.dataset.p);
       if (b.checked) delete item.hidden; else item.hidden = true;

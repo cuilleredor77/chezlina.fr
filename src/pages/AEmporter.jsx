@@ -4,7 +4,7 @@ import FaqList from '../components/FaqList'
 import { faqFor } from '../data/faq'
 import { formules, menuSections } from '../data/menu'
 
-const plats = menuSections.filter((s) => s.title === 'Les viandes' || s.title === 'Les poissons').flatMap((s) => s.items)
+const plats = menuSections.filter((s) => s.title === 'Les viandes' || s.title === 'Les poissons').flatMap((s) => s.items).filter((item) => item.takeaway !== false)
 const petitsPrix = formules.items.filter((f) => f.price)
 
 export default function AEmporter() {
