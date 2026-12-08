@@ -70,7 +70,7 @@ function check(carte) {
     for (const k of ['price', 'glass', 'bottle']) price(it[k], where + ' (' + it.name + ')')
     for (const opt of it.priceOptions || []) { text(opt.label, where + ' · option', true); price(opt.price, where + ' (' + it.name + ')') }
     for (const line of it.lines || []) { text(line.label, where + ' · ligne', true); price(line.price, where + ' (' + it.name + ')') }
-    if (it.image && !/^\/images\/[\w./-]+$/.test(it.image)) throw fail(where + ' : photo invalide.')
+    if (it.image && (!/^\/images\/[\w./-]+\.(webp|jpe?g|png)$/.test(it.image) || it.image.includes('..'))) throw fail(where + ' : photo invalide.')
   }
   if (!carte || typeof carte !== 'object' || !carte.formules || !Array.isArray(carte.formules.items)) throw fail('Carte invalide.')
   carte.formules.items.forEach((it, i) => item(it, 'Formules n° ' + (i + 1)))
@@ -111,6 +111,11 @@ export async function carteRoute(request, env, parts) {
     for (const p of photos) {
       if (!PHOTO_PATH.test(p.path)) throw fail('Nom de photo invalide.')
       if (typeof p.content !== 'string' || !/^[A-Za-z0-9+/=]+$/.test(p.content) || p.content.length > MAX_PHOTO_B64) throw fail('Photo invalide ou trop lourde.')
+      // Vraie image seulement : WebP (« RIFF....WEBP ») ou JPEG (FF D8 FF), pas un autre fichier renommé.
+      const head = atob(p.content.slice(0, 24))
+      const isWebp = head.startsWith('RIFF') && head.slice(8, 12) === 'WEBP'
+      const isJpeg = head.charCodeAt(0) === 0xff && head.charCodeAt(1) === 0xd8 && head.charCodeAt(2) === 0xff
+      if (!(p.path.endsWith('.webp') ? isWebp : isJpeg)) throw fail('Ce fichier n’est pas une vraie photo (WebP ou JPEG).')
     }
 
     const ref = await gh(env, '/git/ref/heads/' + branch(env))

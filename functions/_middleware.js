@@ -30,11 +30,18 @@ export async function onRequest(context) {
   }
   const path = url.pathname
   if (!isAdmin(path) && !isCrmApi(path)) return next()
+  let res
   try {
-    return await guard(context, url, path)
+    res = await guard(context, url, path)
   } catch (e) {
-    return isCrmApi(path) ? json({ error: e.message }, 500) : loginPage('Service indisponible : ' + e.message, 500)
+    res = isCrmApi(path) ? json({ error: e.message }, 500) : loginPage('Service indisponible : ' + e.message, 500)
   }
+  // Toutes les réponses de l'admin (connexion comprise) : jamais dans un cadre, jamais « devinées » par le navigateur.
+  const out = new Response(res.body, res)
+  out.headers.set('x-frame-options', 'DENY')
+  out.headers.set('x-content-type-options', 'nosniff')
+  out.headers.set('referrer-policy', 'no-referrer')
+  return out
 }
 
 // CRM (chezlina.fr/admin) : tout est fermé sans connexion, et jamais indexé.
@@ -81,5 +88,7 @@ async function guard({ request, next, env, data }, url, path) {
   const out = new Response(res.body, res)
   out.headers.set('x-robots-tag', 'noindex, nofollow')
   out.headers.set('cache-control', 'no-store')
+  // Admin : pas d'affichage dans un cadre d'un autre site, pas de script ou de connexion vers l'extérieur.
+  out.headers.set('content-security-policy', "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
   return out
 }
