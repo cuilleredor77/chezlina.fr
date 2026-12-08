@@ -40,7 +40,7 @@ export async function onRequest(context) {
   const out = new Response(res.body, res)
   out.headers.set('x-frame-options', 'DENY')
   out.headers.set('x-content-type-options', 'nosniff')
-  out.headers.set('referrer-policy', 'no-referrer')
+  out.headers.set('referrer-policy', 'same-origin')
   return out
 }
 
