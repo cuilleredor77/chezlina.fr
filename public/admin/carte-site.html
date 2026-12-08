@@ -70,7 +70,9 @@ main{padding:22px 0 40px}
 .fields.wine{grid-template-columns:1fr 110px 110px}
 label.f{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--muted)}
 label.f input,label.f textarea{width:100%;min-width:0;border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:var(--cream);font-size:16px;color:var(--espresso);min-height:44px}
-label.f textarea{resize:vertical;min-height:44px}
+label.f textarea{resize:vertical;min-height:44px;overflow:hidden;line-height:1.35}
+label.f textarea.grow{resize:none}
+.tab .short{display:none}
 label.f input:focus,label.f textarea:focus{outline:2px solid var(--gold);border-color:var(--bronze)}
 input.bad{border-color:var(--bad)!important;background:#fdecea!important}
 .side{display:flex;flex-direction:column;gap:8px;align-items:stretch;width:190px}
@@ -105,7 +107,7 @@ details.help[open] summary{margin-bottom:4px}
 .msg.info{background:var(--cream-card)}
 .hist{list-style:none;margin:0;padding:0}
 .hist li{display:flex;justify-content:space-between;gap:10px;align-items:center;border-top:1px solid var(--line);padding:8px 0}
-@media (max-width:640px){.top{position:static}.navbar{top:0}.section{padding:12px 10px}.item{padding:10px}.fields,.fields.wine{grid-template-columns:1fr 110px}.fields.wine .f:first-child{grid-column:1 / -1}.item{grid-template-columns:1fr}.side{width:auto}.photo{flex-direction:row;justify-content:flex-start}.photo img,.photo .nophoto{width:96px;height:80px}.photo .row{flex-direction:column}.opts .opt{grid-template-columns:1fr 90px auto}.bar input{min-width:0;order:3;flex-basis:100%}.bar .wrap{gap:8px}.bar .btn{margin-left:auto}}
+@media (max-width:640px){.tabs{flex-wrap:wrap;overflow:visible;gap:6px}.tab{padding:7px 12px;min-height:40px;font-size:14px}.tab .long{display:none}.tab .short{display:inline}.top{position:static}.navbar{top:0}.section{padding:12px 10px}.item{padding:10px}.fields,.fields.wine{grid-template-columns:1fr 110px}.fields.wine .f:first-child{grid-column:1 / -1}.item{grid-template-columns:1fr}.side{width:auto}.photo{flex-direction:row;justify-content:flex-start}.photo img,.photo .nophoto{width:96px;height:80px}.photo .row{flex-direction:column}.opts .opt{grid-template-columns:1fr 90px auto}.bar input{min-width:0;order:3;flex-basis:100%}.bar .wrap{gap:8px}.bar .btn{margin-left:auto}}
 </style>
 </head>
 <body>

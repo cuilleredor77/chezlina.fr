@@ -17,7 +17,7 @@
   // Rubriques affichées en onglets. kind : champs proposés pour chaque élément.
   const GROUPS = [
     { id: 'formules', label: 'Formules', list: () => [{ title: 'Formules', items: C.formules.items }], kind: 'formule' },
-    { id: 'plats', label: 'Plats, entrées, desserts', list: () => C.menuSections, kind: 'plat' },
+    { id: 'plats', label: 'Plats, entrées, desserts', short: 'Plats', list: () => C.menuSections, kind: 'plat' },
     { id: 'boissons', label: 'Boissons', list: () => C.drinksSections, kind: 'boisson' },
     { id: 'cocktails', label: 'Cocktails', list: () => C.cocktailSections, kind: 'cocktail' },
     { id: 'vins', label: 'Vins', list: () => C.wineSections, kind: 'vin' },
@@ -61,7 +61,7 @@
   function field(label, path, value, opts = {}) {
     const tag = opts.area ? 'textarea' : 'input';
     const attrs = ' data-path="' + path + '"' + (opts.price ? ' data-price="1" inputmode="decimal"' : '') + (opts.ph ? ' placeholder="' + esc(opts.ph) + '"' : '');
-    const inner = opts.area ? '<textarea rows="1"' + attrs + '>' + esc(value) + '</textarea>' : '<input' + attrs + ' value="' + esc(value) + '">';
+    const inner = opts.area || opts.grow ? '<textarea rows="1"' + attrs + (opts.grow ? ' class="grow" enterkeyhint="done"' : '') + '>' + esc(value) + '</textarea>' : '<input' + attrs + ' value="' + esc(value) + '">';
     return '<label class="f' + (opts.wide ? ' wide' : '') + '"><span>' + label + '</span>' + inner + '</label>';
   }
 
@@ -70,9 +70,9 @@
     const hasOpts = Array.isArray(it.priceOptions) || Array.isArray(it.lines);
     let f = '';
     if (g.kind === 'vin') {
-      f = '<div class="fields wine">' + field('Nom du vin', p + '.name', it.name) + field('Prix au verre', p + '.glass', showPrice(it.glass), { price: 1, ph: '—' }) + field('Prix bouteille', p + '.bottle', showPrice(it.bottle), { price: 1 }) + '</div>';
+      f = '<div class="fields wine">' + field('Nom du vin', p + '.name', it.name, { grow: 1 }) + field('Prix au verre', p + '.glass', showPrice(it.glass), { price: 1, ph: '—' }) + field('Prix bouteille', p + '.bottle', showPrice(it.bottle), { price: 1 }) + '</div>';
     } else {
-      f = '<div class="fields">' + field(g.kind === 'boisson' ? 'Boisson' : 'Nom', p + '.name', it.name);
+      f = '<div class="fields">' + field(g.kind === 'boisson' ? 'Boisson' : 'Nom', p + '.name', it.name, { grow: 1 });
       f += hasOpts ? '<span></span>' : field('Prix', p + '.price', showPrice(it.price), { price: 1 });
       if (g.kind === 'formule') f += field('Sous-titre', p + '.subtitle', it.subtitle, { wide: 1 });
       if (g.kind === 'formule' || g.kind === 'plat') f += field('Description', p + '.description', it.description, { wide: 1, area: 1 });
@@ -148,7 +148,7 @@
   const ADD_LABEL = { vin: 'un vin', boisson: 'une boisson', cocktail: 'un cocktail', formule: 'une formule', plat: 'un plat' };
   const countOf = (g) => g.list().reduce((n, s) => n + s.items.length, 0);
   function render() {
-    $('tabs').innerHTML = GROUPS.map((g) => '<button class="tab' + (g.id === tab ? ' on' : '') + '" data-tab="' + g.id + '">' + g.label + ' <span class="n">' + countOf(g) + '</span></button>').join('');
+    $('tabs').innerHTML = GROUPS.map((g) => '<button class="tab' + (g.id === tab ? ' on' : '') + '" data-tab="' + g.id + '">' + (g.short ? '<span class="long">' + g.label + '</span><span class="short">' + g.short + '</span>' : g.label) + ' <span class="n">' + countOf(g) + '</span></button>').join('');
     const g = GROUPS.find((x) => x.id === tab);
     const sections = g.list();
     $('jump').innerHTML = sections.length > 1 ? sections.map((s, si) => '<a href="#sec-' + si + '" data-jump="' + si + '">' + esc(s.title) + '</a>').join('') : '';
@@ -158,8 +158,12 @@
       s.items.map((it, ii) => itemHTML(g, si, ii, it, s.items.length)).join('') +
       '<button class="btn addbtn" data-act="add" data-g="' + g.id + '" data-s="' + si + '">+ Ajouter ' + ADD_LABEL[g.kind] + ' dans « ' + esc(s.title) + ' »</button></div>').join('');
     document.querySelectorAll('[data-price]').forEach(checkPriceInput);
+    document.querySelectorAll('textarea').forEach(fit);
     refreshBar();
   }
+  function fit(t) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; }
+  window.addEventListener('resize', () => document.querySelectorAll('textarea').forEach(fit));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('grow')) { e.preventDefault(); e.target.blur(); } });
   // Hauteur de l'en-tête (elle change sur téléphone) : la barre des rubriques se colle juste dessous.
   function setTop() { const top = document.querySelector('.top'); document.documentElement.style.setProperty('--top', (getComputedStyle(top).position === 'sticky' ? top.offsetHeight : 0) + 'px'); }
   window.addEventListener('resize', setTop); setTop();
@@ -194,6 +198,7 @@
   document.addEventListener('input', (e) => {
     const el = e.target;
     if (!el.dataset || !el.dataset.path || !C) return;
+    if (el.tagName === 'TEXTAREA') { if (el.classList.contains('grow') && /\n/.test(el.value)) el.value = el.value.replace(/\s*\n\s*/g, ' '); fit(el); }
     if (el.dataset.price) {
       const v = checkPriceInput(el);
       if (v !== null) setPath(el.dataset.path, v);
